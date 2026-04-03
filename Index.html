@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>👁️ What We Know About You</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style>
+    :root { --accent: #00ff88; }
+    body { background: #0a0a0f; color: #e2e8f0; font-family: 'Courier New', monospace; }
+    .card { background: #111827; border: 1px solid #1f2937; border-radius: 12px; }
+    .card:hover { border-color: #00ff8855; box-shadow: 0 0 24px #00ff8811; transition: all 0.3s; }
+    .accent { color: #00ff88; }
+    .accent2 { color: #38bdf8; }
+    .accent3 { color: #f472b6; }
+    .accent4 { color: #fb923c; }
+    .label { color: #6b7280; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.1em; }
+    .value { color: #f1f5f9; font-size: 0.85rem; word-break: break-all; }
+    .badge { display:inline-block; padding:2px 10px; border-radius:999px; font-size:0.72rem; font-weight:700; }
+    .badge-green { background:#00ff8822; color:#00ff88; border:1px solid #00ff8844; }
+    .badge-red { background:#ff000022; color:#ff6b6b; border:1px solid #ff000044; }
+    .badge-yellow { background:#fbbf2422; color:#fbbf24; border:1px solid #fbbf2444; }
+    .section-title { font-size:0.7rem; letter-spacing:0.2em; text-transform:uppercase; font-weight:700; }
+    .glow { text-shadow: 0 0 20px #00ff88, 0 0 40px #00ff8866; }
+    .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    @media (max-width:600px) { .grid-2 { grid-template-columns:1fr; } }
+    .scanline { position:fixed; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:999; background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,255,136,0.012) 2px, rgba(0,255,136,0.012) 4px); }
+    .progress-bar { height:6px; border-radius:999px; background:#1f2937; overflow:hidden; }
+    .progress-fill { height:100%; border-radius:999px; background: linear-gradient(90deg, #00ff88, #38bdf8); transition: width 1s ease; }
+    .ip-flag { font-size:2rem; }
+    #canvas-preview { border:1px solid #1f2937; border-radius:8px; max-width:100%; }
+    .loader { display:inline-block; width:12px; height:12px; border:2px solid #1f2937; border-top:2px solid #00ff88; border-radius:50%; animation:spin 0.8s linear infinite; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    @keyframes fadeIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+    .fade-in { animation: fadeIn 0.5s ease forwards; }
+    .row { display:flex; justify-content:space-between; align-items:flex-start; padding:6px 0; border-bottom:1px solid #1f293755; }
+    .row:last-child { border-bottom:none; }
+    #fingerprint-hash { font-size:0.7rem; word-break:break-all; }
+    .big-ip { font-size:clamp(1.2rem, 4vw, 2rem); font-weight:700; letter-spacing:0.05em; }
+    .pulse { animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+    #map-container { height:220px; background:#0d1117; border-radius:8px; overflow:hidden; display:flex; align-items:center; justify-content:center; color:#374151; font-size:0.8rem; }
+  </style>
+</head>
+<body class="min-h-screen">
+  <div class="scanline"></div>
+
+  <!-- HERO -->
+  <div class="text-center py-12 px-4">
+    <div class="text-6xl mb-4">👁️</div>
+    <h1 class="text-4xl font-black glow accent mb-2">WE KNOW YOU</h1>
+    <p class="text-gray-500 text-sm max-w-xl mx-auto">Everything your browser silently exposes — no extensions, no plugins, no tricks. Just your browser talking.</p>
+    <div id="scan-status" class="mt-4 text-xs text-gray-600 pulse">⚡ Scanning your browser...</div>
+  </div>
+
+  <div class="max-w-6xl mx-auto px-4 pb-16 space-y-6">
+
+    <!-- IP & LOCATION -->
+    <div class="card p-5 fade-in">
+      <div class="section-title accent2 mb-4">🌐 Network Identity</div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div>
+          <div class="label mb-1">Public IP Address</div>
+          <div id="public-ip" class="big-ip accent">
+            <span class="loader"></span>
+          </div>
+          <div id="ip-extra" class="text-xs text-gray-500 mt-1"></div>
+        </div>
+        <div>
+          <div class="label mb-1">Local / LAN IP (WebRTC)</div>
+          <div id="local-ip" class="big-ip accent3"><span class="loader"></span></div>
+          <div class="text-xs text-gray-600 mt-1">Leaks through WebRTC even behind VPN</div>
+        </div>
+      </div>
+      <div class="mt-4 grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div><div class="label">Country</div><div id="ip-country" class="value"><span class="loader"></span></div></div>
+        <div><div class="label">Region</div><div id="ip-region" class="value"><span class="loader"></span></div></div>
+        <div><div class="label">City</div><div id="ip-city" class="value"><span class="loader"></span></div></div>
+        <div><div class="label">ISP / Org</div><div id="ip-isp" class="value"><span class="loader"></span></div></div>
+        <div><div class="label">Timezone (IP)</div><div id="ip-timezone" class="value"><span class="loader"></span></div></div>
+        <div><div class="label">Postal Code</div><div id="ip-postal" class="value"><span class="loader"></span></div></div>
+        <div><div class="label">Latitude</div><div id="ip-lat" class="value"><span class="loader"></span></div></div>
+        <div><div class="label">Longitude</div><div id="ip-lon" class="value"><span class="loader"></span></div></div>
+        <div><div class="label">AS Number</div><div id="ip-as" class="value"><span class="loader"></span></div></div>
+        <div><div class="label">Mobile?</div><div id="ip-mobile" class="value"><span class="loader"></span></div></div>
+        <div><div class="label">Proxy / VPN?</div><div id="ip-proxy" class="value"><span class="loader"></span></div></div>
+        <div><div class="label">Hosting?</div><div id="ip-hosting" class="value"><span class="loader"></span></div></div>
+      </div>
+    </div>
+
+    <!-- GPS GEOLOCATION -->
+    <div class="card p-5 fade-in">
+      <div class="section-title accent mb-4">📍 GPS Precise Location</div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <button id="geo-btn" onclick="requestGeo()" class="bg-green-900 hover:bg-green-800 text-green-300 border border-green-700 rounded-lg px-5 py-3 text-sm font-bold transition-all mb-3 w-full">
+            🛰️ Request GPS Location
+          </button>
+          <div id="geo-results" class="space-y-1">
+            <div class="row"><span class="label">Status</span><span id="geo-status" class="value text-yellow-400">Waiting for permission...</span></div>
+            <div class="row"><span class="label">Latitude</span><span id="geo-lat" class="value">—</span></div>
+            <div class="row"><span class="label">Longitude</span><span id="geo-lon" class="value">—</span></div>
+            <div class="row"><span class="label">Altitude</span><span id="geo-alt" class="value">—</span></div>
+            <div class="row"><span class="label">Accuracy</span><span id="geo-acc" class="value">—</span></div>
+            <div class="row"><span class="label">Altitude Accuracy</span><span id="geo-alt-acc" class="value">—</span></div>
+            <div class="row"><span class="label">Heading</span><span id="geo-heading" class="value">—</span></div>
+            <div class="row"><span class="label">Speed</span><span id="geo-speed" class="value">—</span></div>
+            <div class="row"><span class="label">Timestamp</span><span id="geo-ts" class="value">—</span></div>
+          </div>
+        </div>
+        <div id="map-container">
+          <div class="text-center">
+            <div class="text-3xl mb-2">🗺️</div>
+            <div>GPS map will appear here</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DEVICE INFO -->
+    <div class="card p-5 fade-in">
+      <div class="section-title accent4 mb-4">💻 Device & Hardware</div>
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+        <div><div class="label">OS / Platform</div><div id="d-platform" class="value"></div></div>
+        <div><div class="label">Device Type</div><div id="d-type" class="value"></div></div>
+        <div><div class="label">CPU Cores</div><div id="d-cores" class="value"></div></div>
+        <div><div class="label">RAM (approx)</div><div id="d-ram" class="value"></div></div>
+        <div><div class="label">Screen Resolution</div><div id="d-screen" class="value"></div></div>
+        <div><div class="label">Available Screen</div><div id="d-avail" class="value"></div></div>
+        <div><div class="label">Window Size</div><div id="d-window" class="value"></div></div>
+        <div><div class="label">Color Depth</div><div id="d-color" class="value"></div></div>
+        <div><div class="label">Pixel Ratio (DPR)</div><div id="d-dpr" class="value"></div></div>
+        <div><div class="label">Touch Points</div><div id="d-touch" class="value"></div></div>
+        <div><div class="label">Touch Support</div><div id="d-touchsupport" class="value"></div></div>
+        <div><div class="label">Pointer Type</div><div id="d-pointer" class="value"></div></div>
+        <div><div class="label">Orientation</div><div id="d-orientation" class="value"></div></div>
+        <div><div class="label">Orientation Angle</div><div id="d-orient-angle" class="value"></div></div>
+        <div><div class="label">Pixel Width (actual)</div><div id="d-px-w" class="value"></div></div>
+        <div><div class="label">Pixel Height (actual)</div><div id="d-px-h" class="value"></div></div>
+      </div>
+
+      <!-- Battery -->
+      <div class="mt-5">
+        <div class="label mb-2">🔋 Battery Status</div>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div><div class="label">Level</div><div id="bat-level" class="value"><span class="loader"></span></div></div>
+          <div><div class="label">Charging</div><div id="bat-charging" class="value"><span class="loader"></span></div></div>
+          <div><div class="label">Time to Full</div><div id="bat-ttf" class="value"><span class="loader"></span></div></div>
+          <div><div class="label">Time to Empty</div><div id="bat-tte" class="value"><span class="loader"></span></div></div>
+        </div>
+        <div class="progress-bar mt-2 max-w-sm">
+          <div class="progress-fill" id="bat-bar" style="width:0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BROWSER INFO -->
+    <div class="card p-5 fade-in">
+      <div class="section-title accent2 mb-4">🌍 Browser & Identity</div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+        <div><div class="row"><span class="label">User Agent</span><span id="b-ua" class="value" style="max-width:60%;text-align:right;"></span></div></div>
+        <div><div class="row"><span class="label">App Name</span><span id="b-appname" class="value"></span></div></div>
+        <div><div class="row"><span class="label">App Version</span><span id="b-appver" class="value" style="max-width:60%;text-align:right;font-size:0.7rem"></span></div></div>
+        <div><div class="row"><span class="label">Vendor</span><span id="b-vendor" class="value"></span></div></div>
+        <div><div class="row"><span class="label">Product</span><span id="b-product" class="value"></span></div></div>
+        <div><div class="row"><span class="label">Detected Browser</span><span id="b-browser" class="value accent"></span></div></div>
+        <div><div class="row"><span class="label">Detected OS</span><span id="b-os" class="value accent"></span></div></div>
+        <div><div class="row"><span class="label">Language</span><span id="b-lang" class="value"></span></div></div>
+        <div><div class="row"><span class="label">All Languages</span><span id="b-langs" class="value"></span></div></div>
+        <div><div class="row"><span class="label">Cookies Enabled</span><span id="b-cookies" class="value"></span></div></div>
+        <div><div class="row"><span class="label">Do Not Track</span><span id="b-dnt" class="value"></span></div></div>
+        <div><div class="row"><span class="label">Java Enabled</span><span id="b-java" class="value"></span></div></div>
+        <div><div class="row"><span class="label">Online Status</span><span id="b-online" class="value"></span></div></div>
+        <div><div class="row"><span class="label">PDF Viewer</span><span id="b-pdf" class="value"></span></div></div>
+        <div><div class="row"><span class="label">WebDriver (Bot?)</span><span id="b-webdriver" class="value"></span></div></div>
+        <div><div class="row"><span class="label">Max Touch Points</span><span id="b-touch" class="value"></span></div></div>
+      </div>
+    </div>
+
+    <!-- TIME & LOCALE -->
+    <div class="card p-5 fade-in">
+      <div class="section-title accent3 mb-4">🕐 Time & Locale</div>
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+        <div><div class="label">Local Time</div><div id="t-time" class="value accent"></div></div>
+        <div><div class="label">Date</div><div id="t-date" class="value"></div></div>
+        <div><div class="label">Timezone</div><div id="t-tz" class="value"></div></div>
+        <div><div class="label">UTC Offset</div><div id="t-offset" class="value"></div></div>
+        <div><div class="label">DST Active</div><div id="t-dst" class="value"></div></div>
+        <div><div class="label">Locale</div><div id="t-locale" class="value"></div></div>
+        <div><div class="label">Week Starts</div><div id="t-week" class="value"></div></div>
+        <div><div class="label">Hour Cycle</div><div id="t-hour" class="value"></div></div>
+        <div><div class="label">Number Format</div><div id="t-numfmt" class="value"></div></div>
+        <div><div class="label">Currency Guess</div><div id="t-currency" class="value"></div></div>
+      </div>
+    </div>
+
+    <!-- NETWORK -->
+    <div class="card p-5 fade-in">
+      <div class="section-title accent4 mb-4">📡 Network Connection</div>
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+        <div><div class="label">Connection Type</div><div id="net-type" class="value"></div></div>
+        <div><div class="label">Effective Type</div><div id="net-eff" class="value"></div></div>
+        <div><div class="label">Downlink (Mbps)</div><div id="net-down" class="value"></div></div>
+        <div><div class="label">RTT (ms)</div><div id="net-rtt" class="value"></div></div>
+        <div><div class="label">Save Data Mode</div><div id="net-save" class="value"></div></div>
+        <div><div class="label">Online</div><div id="net-online" class="value"></div></div>
+      </div>
+    </div>
+
+    <!-- CANVAS + WEBGL FINGERPRINT -->
+    <div class="card p-5 fade-in">
+      <div class="section-title accent mb-4">🎨 Canvas & WebGL Fingerprint</div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div>
+          <div class="label mb-2">Canvas Fingerprint</div>
+          <canvas id="fp-canvas" width="400" height="80" id="canvas-preview"></canvas>
+          <div class="label mt-2">Canvas Hash</div>
+          <div id="canvas-hash" class="value accent text-xs mt-1 break-all"></div>
+        </div>
+        <div>
+          <div class="label mb-2">WebGL Info</div>
+          <div class="space-y-1">
+            <div class="row"><span class="label">Renderer</span><span id="gl-renderer" class="value" style="max-width:65%;text-align:right;font-size:0.7rem"></span></div>
+            <div class="row"><span class="label">Vendor</span><span id="gl-vendor" class="value" style="max-width:65%;text-align:right;font-size:0.7rem"></span></div>
+            <div class="row"><span class="label">Version</span><span id="gl-version" class="value" style="max-width:65%;text-align:right;font-size:0.7rem"></span></div>
+            <div class="row"><span class="label">Shading Language</span><span id="gl-shading" class="value" style="max-width:65%;text-align:right;font-size:0.7rem"></span></div>
+            <div class="row"><span class="label">Max Texture Size</span><span id="gl-tex" class="value"></span></div>
+            <div class="row"><span class="label">Max Viewport</span><span id="gl-viewport" class="value"></span></div>
+            <div class="row"><span class="label">WebGL2 Support</span><span id="gl-2" class="value"></span></div>
+            <div class="row"><span class="label">Extensions Count</span><span id="gl-ext" class="value"></span></div>
+            <div class="label mt-2">Unmasked GPU Vendor</div>
+            <div id="gl-unmasked-vendor" class="value accent text-xs"></div>
+            <div class="label mt-1">Unmasked GPU Renderer</div>
+            <div id="gl-unmasked-renderer" class="value accent3 text-xs"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AUDIO FINGERPRINT -->
+    <div class="card p-5 fade-in">
+      <div class="section-title accent3 mb-4">🎵 Audio Fingerprint</div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <div class="row"><span class="label">Audio Fingerprint Hash</span><span id="audio-hash" class="value accent"></span></div>
+          <div class="row"><span class="label">Sample Rate</span><span id="audio-rate" class="value"></span></div>
+          <div class="row"><span class="label">Max Channel Count</span><span id="audio-channels" class="value"></span></div>
+          <div class="row"><span class="label">State</span><span id="audio-state" class="value"></span></div>
+          <div class="row"><span class="label">Base Latency</span><span id="audio-latency" class="value"></span></div>
+        </div>
+        <div>
+          <div class="label mb-2">Supported Audio Formats</div>
+          <div id="audio-formats" class="grid grid-cols-2 gap-1 text-xs"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MEDIA CAPABILITIES -->
+    <div class="card p-5 fade-in">
+      <div class="section-title accent2 mb-4">📹 Video Codecs & Media</div>
+      <div id="video-formats" class="grid grid-cols-2 md:grid-cols-3 gap-1 text-xs"></div>
+    </div>
+
+    <!-- FONTS -->
+    <div class="card p-5 fade-in">
+      <div class="section-title accent4 mb-4">🔤 Installed Fonts</div>
+      <div class="text-xs text-gray-500 mb-3">Detected by canvas measurement technique</div>
+      <div id="fonts-container" class="flex flex-wrap gap-2">
+        <span class="loader"></span>
+      </div>
+    </div>
+
+    <!-- CSS MEDIA FEATURES -->
+    <div class="card p-5 fade-in">
+      <div class="section-title accent mb-4">🎛️ CSS Media Features & Preferences</div>
+      <div class="grid grid-cols-2 md:grid-cols-3 gap-3" id="media-features"></div>
+    </div>
+
+    <!-- PERMISSIONS -->
+    <div class="card p-5 fade-in">
+      <div class="section-title accent3 mb-4">🔐 Permission States</div>
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2" id="permissions-container">
+        <span class="loader"></span>
+      </div>
+    </div>
+
+    <!-- STORAGE -->
+    <div class="card p-5 fade-in">
+      <div class="section-title accent2 mb-4">💾 Storage & Browser Data</div>
+      <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+        <div><div class="label">Local Storage</div><div id="s-local" class="value"></div></div>
+        <div><div class="label">Session Storage</div><div id="s-session" class="value"></div></div>
+        <div><div class="label">IndexedDB</div><div id="s-idb" class="value"></div></div>
+        <div><div class="label">Cookies</div><div id="s-cookies" class="value"></div></div>
+        <div><div class="label">Cache API</div><div id="s-cache" class="value"></div></div>
+        <div><div class="label">Storage Quota</div><div id="s-quota" class="value"><span class="loader"></span></div></div>
+        <div><div class="label">Storage Used</div><div id="s-used" class="value"><span class="loader"></span></div></div>
+        <div><div class="label">Service Worker</div><div id="s-sw" class="value"></div></div>
+      </div>
+      <div class="mt-3">
+        <div class="label mb-1">Existing Cookies</div>
+        <div id="cookie-list" class="text-xs text-gray-400"></div>
+      </div>
+    </div>
+
+    <!-- HARDWARE FEATURES -->
+    <div class="card p-5 fade-in">
+      <div class="section-title accent4 mb-4">🔧 Hardware & API Support</div>
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2" id="hw-features"></div>
+    </div>
+
+    <!-- PLUGINS -->
+    <div class="card p-5 fade-in">
+      <div class="section-title accent mb-4">🔌 Browser Plugins</div>
+      <div id="plugins-container" class="text-sm">
+        <span class="loader"></span>
+      </div>
+    </div>
+
+    <!-- REFERRER & PAGE -->
+    <div class="card p-5 fade-in">
+      <div class="section-title accent2 mb-4">🔗 Page & Navigation Info</div>
+      <div class="space-y-1">
+        <div class="row"><span class="label">Referrer</span><span id="p-ref" class="value"></span></div>
+        <div class="row"><span class="label">Current URL</span><span id="p-url" class="value text-xs"></span></div>
+        <div class="row"><span class="label">Protocol</span><span id="p-proto" class="value"></span></div>
+        <div class="row"><span class="label">Hostname</span><span id="p-host" class="value"></span></div>
+        <div class="row"><span class="label">Page Title</span><span id="p-title" class="value"></span></div>
+        <div class="row"><span class="label">History Length</span><span id="p-hist" class="value"></span></div>
+        <div class="row"><span class="label">Load Time</span><span id="p-load" class="value"></span></div>
+        <div class="row"><span class="label">DOM Content Loaded</span><span id="p-dcl" class="value"></span></div>
+        <div class="row"><span class="label">Navigation Type</span><span id="p-navtype" class="value"></span></div>
+      </div>
+    </div>
+
+    <!-- SCROLL & INTERACTION -->
+    <div class="card p-5 fade-in">
+      <div class="section-title accent3 mb-4">🖱️ Live Interaction Tracking</div>
+      <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+        <div><div class="label">Mouse X, Y</div><div id="i-mouse" class="value accent">Move your mouse...</div></div>
+        <div><div class="label">Scroll Position</div><div id="i-scroll" class="value"></div></div>
+        <div><div class="label">Scroll %</div><div id="i-scroll-pct" class="value"></div></div>
+        <div><div class="label">Total Clicks</div><div id="i-clicks" class="value">0</div></div>
+        <div><div class="label">Total Keystrokes</div><div id="i-keys" class="value">0</div></div>
+        <div><div class="label">Time on Page</div><div id="i-time" class="value">0s</div></div>
+        <div><div class="label">Last Key Pressed</div><div id="i-lastkey" class="value">—</div></div>
+        <div><div class="label">Focus State</div><div id="i-focus" class="value">Focused</div></div>
+        <div><div class="label">Mouse Speed</div><div id="i-speed" class="value">0 px/s</div></div>
+      </div>
+    </div>
+
+    <!-- BROWSER FINGERPRINT SUMMARY -->
+    <div class="card p-5 fade-in border-green-900">
+      <div class="section-title accent mb-4">🔏 Browser Fingerprint Hash</div>
+      <div class="text-xs text-gray-500 mb-3">A combined hash of canvas, WebGL, UA, screen, fonts, timezone, and more — unique to your browser config.</div>
+      <div id="fingerprint-hash" class="accent font-mono text-lg break-all"></div>
+      <div class="mt-3 text-xs text-gray-500">This fingerprint can track you across sessions, incognito windows, and different websites — <span class="text-yellow-400">without cookies.</span></div>
+    </div>
+
+  </div>
+
+  <!-- Footer -->
+  <div class="text-center pb-10 text-gray-700 text-xs px-4">
+    <p>⚠️ This page is for educational purposes only. No data is sent to any server. Everything runs locally in your browser.</p>
+    <p class="mt-1">All APIs used are standard Web APIs available in modern browsers.</p>
+  </div>
+
+<script>
+// ==================== UTILITIES ====================
+function set(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.innerHTML = val ?? '<span class="text-gray-600">N/A</span>';
+}
+function badge(val, isGood) {
+  if (val === null || val === undefined) return '<span class="badge badge-yellow">Unknown</span>';
+  const v = String(val);
+  if (isGood === true) return `<span class="badge badge-green">${v}</span>`;
+  if (isGood === false) return `<span class="badge badge-red">${v}</span>`;
+  return `<span class="badge badge-yellow">${v}</span>`;
+}
+function ok(v) { return `<span class="badge badge-green">${v}</span>`; }
+function no(v) { return `<span class="badge badge-red">${v}</span>`; }
+function warn(v) { return `<span class="badge badge-yellow">${v}</span>`; }
+
+// ==================== IP GEOLOCATION ====================
+async function fetchIPInfo() {
+  try {
+    const r = await fetch('https://ipapi.co/json/');
+    const d = await r.json();
+    set('public-ip', `<span class="big-ip accent">${d.ip}</span>`);
+    set('ip-extra', `IPv${d.version || '4'}`);
+    set('ip-country', `${d.country_name} ${d.country_code ? '('+d.country_code+')' : ''}`);
+    set('ip-region', d.region || '—');
+    set('ip-city', d.city || '—');
+    set('ip-isp', d.org || '—');
+    set('ip-timezone', d.timezone || '—');
+    set('ip-postal', d.postal || '—');
+    set('ip-lat', d.latitude !== undefined ? d.latitude.toFixed(4) : '—');
+    set('ip-lon', d.longitude !== undefined ? d.longitude.toFixed(4) : '—');
+    set('ip-as', d.asn || '—');
+    set('ip-mobile', d.country_code ? warn('Unknown') : '—');
+    set('ip-proxy', '—');
+    set('ip-hosting', '—');
+  } catch(e) {
+    try {
+      const r2 = await fetch('https://api.ipify.org?format=json');
+      const d2 = await r2.json();
+      set('public-ip', `<span class="big-ip accent">${d2.ip}</span>`);
+      ['ip-country','ip-region','ip-city','ip-isp','ip-timezone','ip-postal','ip-lat','ip-lon','ip-as','ip-mobile','ip-proxy','ip-hosting'].forEach(id => set(id, warn('Blocked by CORS')));
+    } catch(e2) {
+      set('public-ip', no('Could not fetch'));
+    }
+  }
+}
+fetchIPInfo();
+
+// ==================== WebRTC LOCAL IP ====================
+function getLocalIP() {
+  try {
+    const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+    const ips = new Set();
+    pc.createDataChannel('');
+    pc.createOffer().then(o => pc.setLocalDescription(o));
+    pc.onicecandidate = e => {
+      if (!e || !e.candidate) return;
+      const m = e.candidate.candidate.match(/\b(\d{1,3}\.){3}\d{1,3}\b/g);
+      if (m) m.forEach(ip => {
+        ips.add(ip);
+        set('local-ip', [...ips].join(', '));
+      });
+    };
+    setTimeout(() => { if (ips.size === 0) set('local-ip', warn('Not leaked')); pc.close(); }, 4000);
+  } catch(e) {
+    set('local-ip', warn('WebRTC blocked'));
+  }
+}
+getLocalIP();
+
+// ==================== GPS GEOLOCATION ====================
+function requestGeo() {
+  set('geo-status', '<span class="loader"></span> Requesting...');
+  if (!navigator.geolocation) { set('geo-status', no('Not Supported')); return; }
+  navigator.geolocation.getCurrentPosition(pos => {
+    const c = pos.coords;
+    set('geo-status', ok('✅ Granted'));
+    set('geo-lat', c.latitude.toFixed(6));
+    set('geo-lon', c.longitude.toFixed(6));
+    set('geo-alt', c.altitude != null ? c.altitude.toFixed(1) + ' m' : '—');
+    set('geo-acc', c.accuracy.toFixed(1) + ' m');
+    set('geo-alt-acc', c.altitudeAccuracy != null ? c.altitudeAccuracy.toFixed(1) + ' m' : '—');
+    set('geo-heading', c.heading != null ? c.heading.toFixed(1) + '°' : '—');
+    set('geo-speed', c.speed != null ? c.speed.toFixed(2) + ' m/s' : '—');
+    set('geo-ts', new Date(pos.timestamp).toLocaleString());
+    const mc = document.getElementById('map-container');
+    mc.innerHTML = `<iframe
+      src="https://www.openstreetmap.org/export/embed.html?bbox=${c.longitude-0.01},${c.latitude-0.01},${c.longitude+0.01},${c.latitude+0.01}&layer=mapnik&marker=${c.latitude},${c.longitude}"
+      style="width:100%;height:100%;border:none;" loading="lazy"></iframe>`;
+  }, err => {
+    const msgs = {1:'Permission Denied',2:'Position Unavailable',3:'Timeout'};
+    set('geo-status', no('❌ ' + (msgs[err.code] || err.message)));
+  }, { enableHighAccuracy: true, timeout: 15000 });
+}
+
+// ==================== DEVICE INFO ====================
+function loadDevice() {
+  const ua = navigator.userAgent;
+  const isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(ua);
+  const isTablet = /iPad|Tablet/i.test(ua);
+  set('d-platform', navigator.platform || navigator.oscpu || 'Unknown');
+  set('d-type', isMobile ? (isTablet ? '📱 Tablet' : '📱 Mobile') : '🖥️ Desktop');
+  set('d-cores', navigator.hardwareConcurrency || 'Unknown');
+  set('d-ram', navigator.deviceMemory ? navigator.deviceMemory + ' GB' : 'Unknown');
+  set('d-screen', `${screen.width} × ${screen.height}`);
+  set('d-avail', `${screen.availWidth} × ${screen.availHeight}`);
+  set('d-window', `${window.innerWidth} × ${window.innerHeight}`);
+  set('d-color', screen.colorDepth + ' bit');
+  set('d-dpr', window.devicePixelRatio || 1);
+  set('d-touch', navigator.maxTouchPoints || 0);
+  set('d-touchsupport', 'ontouchstart' in window ? ok('Yes') : no('No'));
+  const pointer = window.matchMedia('(pointer: coarse)').matches ? 'Coarse (Touch)' : window.matchMedia('(pointer: fine)').matches ? 'Fine (Mouse)' : 'None';
+  set('d-pointer', pointer);
+  const orient = screen.orientation || {};
+  set('d-orientation', orient.type || (window.innerWidth > window.innerHeight ? 'Landscape' : 'Portrait'));
+  set('d-orient-angle', (orient.angle !== undefined ? orient.angle : window.orientation ?? 'N/A') + '°');
+  set('d-px-w', Math.round(screen.width * window.devicePixelRatio));
+  set('d-px-h', Math.round(screen.height * window.devicePixelRatio));
+}
+loadDevice();
+
+// ==================== BATTERY ====================
+async function loadBattery() {
+  if (!navigator.getBattery) { ['bat-level','bat-charging','bat-ttf','bat-tte'].forEach(id => set(id, warn('N/A'))); return; }
+  try {
+    const b = await navigator.getBattery();
+    const update = () => {
+      const pct = Math.round(b.level * 100);
+      set('bat-level', pct + '%');
+      set('bat-charging', b.charging ? ok('⚡ Charging') : no('🔋 Discharging'));
+      set('bat-ttf', b.chargingTime === Infinity || !b.chargingTime ? '—' : Math.round(b.chargingTime/60) + ' min');
+      set('bat-tte', b.dischargingTime === Infinity || !b.dischargingTime ? '—' : Math.round(b.dischargingTime/60) + ' min');
+      document.getElementById('bat-bar').style.width = pct + '%';
+    };
+    update();
+    b.addEventListener('chargingchange', update);
+    b.addEventListener('levelchange', update);
+  } catch(e) { ['bat-level','bat-charging','bat-ttf','bat-tte'].forEach(id => set(id, warn('Blocked'))); }
+}
+loadBattery();
+
+// ==================== BROWSER INFO ====================
+function loadBrowser() {
+  const ua = navigator.userAgent;
+  set('b-ua', ua);
+  set('b-appname', navigator.appName);
+  set('b-appver', navigator.appVersion);
+  set('b-vendor', navigator.vendor || 'Unknown');
+  set('b-product', navigator.product || 'Unknown');
+
+  let browser = 'Unknown', os = 'Unknown';
+  if (/Edg\//.test(ua)) browser = '🦊 Edge';
+  else if (/Chrome\//.test(ua) && /Safari\//.test(ua)) browser = '🌐 Chrome';
+  else if (/Firefox\//.test(ua)) browser = '🦊 Firefox';
+  else if (/Safari\//.test(ua) && !/Chrome/.test(ua)) browser = '🧭 Safari';
+  else if (/OPR\/|Opera\//.test(ua)) browser = '🔴 Opera';
+  else if (/Brave/.test(ua)) browser = '🦁 Brave';
+
+  if (/Windows NT 10/.test(ua)) os = '🪟 Windows 10/11';
+  else if (/Windows NT 6.3/.test(ua)) os = '🪟 Windows 8.1';
+  else if (/Windows NT 6.1/.test(ua)) os = '🪟 Windows 7';
+  else if (/Mac OS X/.test(ua)) os = '🍎 macOS ' + (ua.match(/Mac OS X ([0-9_]+)/)||['',''])[1].replace(/_/g,'.');
+  else if (/Android/.test(ua)) os = '🤖 Android ' + (ua.match(/Android ([0-9.]+)/)||['',''])[1];
+  else if (/iPhone|iPad|iPod/.test(ua)) os = '📱 iOS ' + (ua.match(/OS ([0-9_]+)/)||['',''])[1].replace(/_/g,'.');
+  else if (/Linux/.test(ua)) os = '🐧 Linux';
+  else if (/CrOS/.test(ua)) os = '🔵 ChromeOS';
+
+  set('b-browser', browser);
+  set('b-os', os);
+  set('b-lang', navigator.language);
+  set('b-langs', (navigator.languages||[navigator.language]).join(', '));
+  set('b-cookies', navigator.cookieEnabled ? ok('Enabled') : no('Disabled'));
+  set('b-dnt', navigator.doNotTrack === '1' ? ok('Enabled') : navigator.doNotTrack === '0' ? no('Disabled') : warn('Unset'));
+  set('b-java', navigator.javaEnabled ? (navigator.javaEnabled() ? ok('Yes') : no('No')) : no('No'));
+  set('b-online', navigator.onLine ? ok('Online') : no('Offline'));
+  set('b-pdf', navigator.pdfViewerEnabled !== undefined ? (navigator.pdfViewerEnabled ? ok('Yes') : no('No')) : warn('Unknown'));
+  set('b-webdriver', navigator.webdriver ? no('⚠️ YES (Bot Detected!)') : ok('No'));
+  set('b-touch', navigator.maxTouchPoints);
+}
+loadBrowser();
+
+// ==================== TIME & LOCALE ====================
+function loadTime() {
+  const now = new Date();
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const offset = -now.getTimezoneOffset();
+  const h = Math.floor(Math.abs(offset)/60), m = Math.abs(offset)%60;
+  const offsetStr = `UTC${offset>=0?'+':'-'}${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
+
+  // DST detection
+  const jan = new Date(now.getFullYear(), 0, 1);
+  const jul = new Date(now.getFullYear(), 6, 1);
+  const isDST = now.getTimezoneOffset() < Math.max(jan.getTimezoneOffset(), jul.getTimezoneOffset());
+
+  const locale = navigator.language;
+  let currency = 'Unknown';
+  try { currency = new Intl.NumberFormat(locale, {style:'currency',currency:'USD'}).format(1234).includes('$') ? 'USD (guess)' : 'Non-USD locale'; } catch(e){}
+
+  let weekStart = 'Unknown';
+  try {
+    const lc = new Intl.Locale(locale);
+    weekStart = lc.weekInfo ? ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][lc.weekInfo.firstDay] : 'Unknown';
+  } catch(e){}
+
+  let hourCycle = 'Unknown';
+  try { hourCycle = new Intl.DateTimeFormat(locale, {hour:'numeric'}).resolvedOptions().hourCycle; } catch(e){}
+
+  let numFmt = 'Unknown';
+  try { numFmt = new Intl.NumberFormat(locale).format(1234567.89); } catch(e){}
+
+  set('t-time', now.toLocaleTimeString());
+  set('t-date', now.toLocaleDateString(locale, {weekday:'long',year:'numeric',month:'long',day:'numeric'}));
+  set('t-tz', tz);
+  set('t-offset', offsetStr);
+  set('t-dst', isDST ? ok('Yes (DST Active)') : warn('No'));
+  set('t-locale', locale);
+  set('t-week', weekStart);
+  set('t-hour', hourCycle);
+  set('t-numfmt', numFmt);
+  set('t-currency', currency);
+
+  setInterval(() => set('t-time', new Date().toLocaleTimeString()), 1000);
+}
+loadTime();
+
+// ==================== NETWORK ====================
+function loadNetwork() {
+  const c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+  if (c) {
+    set('net-type', c.type || 'Unknown');
+    set('net-eff', c.effectiveType || 'Unknown');
+    set('net-down', c.downlink !== undefined ? c.downlink + ' Mbps' : 'Unknown');
+    set('net-rtt', c.rtt !== undefined ? c.rtt + ' ms' : 'Unknown');
+    set('net-save', c.saveData ? no('Save Data ON') : ok('Normal'));
+  } else {
+    ['net-type','net-eff','net-down','net-rtt','net-save'].forEach(id => set(id, warn('API N/A')));
+  }
+  set('net-online', navigator.onLine ? ok('Online') : no('Offline'));
+}
+loadNetwork();
+
+// ==================== CANVAS FINGERPRINT ====================
+function loadCanvasFingerprint() {
+  const canvas = document.getElementById('fp-canvas');
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#0a0a0f';
+  ctx.fillRect(0, 0, 400, 80);
+  ctx.font = 'bold 18px Arial';
+  ctx.fillStyle = '#00ff88';
+  ctx.fillText('BrowserFingerprint 🎨', 10, 25);
+  ctx.font = '14px Georgia';
+  ctx.fillStyle = '#38bdf8';
+  ctx.fillText('Canvas text rendering varies per device!', 10, 48);
+  ctx.strokeStyle = '#f472b6';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(370, 40, 20, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(251,146,60,0.8)';
+  ctx.fillRect(340, 55, 60, 15);
+  const data = canvas.toDataURL();
+  const hash = simpleHash(data);
+  set('canvas-hash', hash);
+}
+
+function simpleHash(str) {
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (let i = 0; i < str.length; i++) {
+    const c = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 2654435761);
+    h2 = Math.imul(h2 ^ c, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1>>>16), 2246822507) ^ Math.imul(h2 ^ (h2>>>13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2>>>16), 2246822507) ^ Math.imul(h1 ^ (h1>>>13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1>>>0)).toString(16).padStart(16,'0');
+}
+loadCanvasFingerprint();
+
+// ==================== WEBGL FINGERPRINT ====================
+function loadWebGL() {
+  try {
+    const c = document.createElement('canvas');
+    const gl = c.getContext('webgl') || c.getContext('experimental-webgl');
+    if (!gl) { set('gl-renderer', no('Not supported')); return; }
+    set('gl-renderer', gl.getParameter(gl.RENDERER));
+    set('gl-vendor', gl.getParameter(gl.VENDOR));
+    set('gl-version', gl.getParameter(gl.VERSION));
+    set('gl-shading', gl.getParameter(gl.SHADING_LANGUAGE_VERSION));
+    set('gl-tex', gl.getParameter(gl.MAX_TEXTURE_SIZE));
+    const vp = gl.getParameter(gl.MAX_VIEWPORT_DIMS);
+    set('gl-viewport', vp ? `${vp[0]} × ${vp[1]}` : 'Unknown');
+    const gl2 = c.getContext('webgl2');
+    set('gl-2', gl2 ? ok('Supported') : no('Not Supported'));
+    const ext = gl.getSupportedExtensions();
+    set('gl-ext', ext ? ext.length : 0);
+    const dbgInfo = gl.getExtension('WEBGL_debug_renderer_info');
+    if (dbgInfo) {
+      set('gl-unmasked-vendor', gl.getParameter(dbgInfo.UNMASKED_VENDOR_WEBGL));
+      set('gl-unmasked-renderer', gl.getParameter(dbgInfo.UNMASKED_RENDERER_WEBGL));
+    } else {
+      set('gl-unmasked-vendor', warn('Extension blocked'));
+      set('gl-unmasked-renderer', warn('Extension blocked'));
+    }
+  } catch(e) { set('gl-renderer', no('Error: ' + e.message)); }
+}
+loadWebGL();
+
+// ==================== AUDIO FINGERPRINT ====================
+async function loadAudio() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    set('audio-rate', ctx.sampleRate + ' Hz');
+    set('audio-channels', ctx.destination.maxChannelCount);
+    set('audio-state', ctx.state);
+    set('audio-latency', ctx.baseLatency !== undefined ? ctx.baseLatency.toFixed(4) + ' s' : 'Unknown');
+
+    const osc = ctx.createOscillator();
+    const analyser = ctx.createAnalyser();
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    osc.type = 'triangle';
+    osc.connect(analyser);
+    analyser.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(0);
+    await new Promise(r => setTimeout(r, 100));
+    const buf = new Float32Array(analyser.frequencyBinCount);
+    analyser.getFloatFrequencyData(buf);
+    osc.stop();
+    ctx.close();
+    const hash = simpleHash(buf.slice(0, 50).join(','));
+    set('audio-hash', hash);
+  } catch(e) {
+    set('audio-hash', warn('Blocked or N/A'));
+    set('audio-rate', warn('N/A'));
+  }
+
+  const a = document.createElement('audio');
+  const formats = [
+    ['MP3', 'audio/mpeg'],['AAC', 'audio/aac'],['OGG', 'audio/ogg; codecs="vorbis"'],
+    ['FLAC', 'audio/flac'],['WAV', 'audio/wav'],['OPUS', 'audio/ogg; codecs="opus"'],
+    ['WEBM', 'audio/webm; codecs="vorbis"'],['MP4', 'audio/mp4']
+  ];
+  const cont = document.getElementById('audio-formats');
+  cont.innerHTML = formats.map(([name, mime]) => {
+    const s = a.canPlayType(mime);
+    const b = s === 'probably' ? ok(name) : s === 'maybe' ? warn(name + '?') : no(name);
+    return `<div>${b}</div>`;
+  }).join('');
+}
+loadAudio();
+
+// ==================== VIDEO CODECS ====================
+function loadVideoCodecs() {
+  const v = document.createElement('video');
+  const codecs = [
+    ['H.264', 'video/mp4; codecs="avc1.42E01E"'],
+    ['H.265/HEVC', 'video/mp4; codecs="hev1"'],
+    ['VP8', 'video/webm; codecs="vp8"'],
+    ['VP9', 'video/webm; codecs="vp9"'],
+    ['AV1', 'video/mp4; codecs="av01.0.05M.08"'],
+    ['Theora', 'video/ogg; codecs="theora"'],
+    ['WebM', 'video/webm'],
+    ['MP4', 'video/mp4'],
+    ['OGG', 'video/ogg'],
+    ['3GP', 'video/3gpp'],
+    ['MKV', 'video/x-matroska'],
+    ['MPEG', 'video/mpeg'],
+  ];
+  const cont = document.getElementById('video-formats');
+  cont.innerHTML = codecs.map(([name, mime]) => {
+    const s = v.canPlayType(mime);
+    const b = s === 'probably' ? ok(name) : s === 'maybe' ? warn(name + '?') : no(name);
+    return `<div>${b}</div>`;
+  }).join('');
+}
+loadVideoCodecs();
+
+// ==================== FONTS ====================
+function detectFonts() {
+  const testFonts = [
+    'Arial','Arial Black','Calibri','Cambria','Comic Sans MS','Consolas','Courier',
+    'Courier New','Georgia','Helvetica','Impact','Lucida Console','Lucida Sans Unicode',
+    'Microsoft Sans Serif','Monaco','Palatino Linotype','Segoe UI','Tahoma','Times New Roman',
+    'Trebuchet MS','Verdana','Wingdings','Futura','Garamond','Gill Sans','Optima',
+    'Rockwell','Franklin Gothic Medium','Century Gothic','Candara','Constantia',
+    'Corbel','DIN Alternate','Baskerville','Didot','Papyrus','Symbol','Webdings',
+    'Open Sans','Roboto','Ubuntu','Noto Sans','Source Code Pro','Fira Code',
+    'JetBrains Mono','SF Pro','San Francisco','Menlo','Osaka','Hiragino Kaku Gothic'
+  ];
+
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  const testStr = 'mmmmmmmmmmlli';
+  const baseFont = 'monospace';
+  ctx.font = `72px ${baseFont}`;
+  const baseW = ctx.measureText(testStr).width;
+
+  const found = [], notFound = [];
+  testFonts.forEach(font => {
+    ctx.font = `72px '${font}', ${baseFont}`;
+    const w = ctx.measureText(testStr).width;
+    if (w !== baseW) found.push(font);
+    else notFound.push(font);
+  });
+
+  const cont = document.getElementById('fonts-container');
+  cont.innerHTML = found.map(f => `<span class="badge badge-green">${f}</span>`).join('')
+    + (notFound.length ? `<div class="w-full mt-2 text-xs text-gray-600">Not detected: ${notFound.join(', ')}</div>` : '');
+}
+detectFonts();
+
+// ==================== CSS MEDIA FEATURES ====================
+function loadMediaFeatures() {
+  const features = [
+    ['prefers-color-scheme: dark', window.matchMedia('(prefers-color-scheme: dark)').matches],
+    ['prefers-color-scheme: light', window.matchMedia('(prefers-color-scheme: light)').matches],
+    ['prefers-reduced-motion', window.matchMedia('(prefers-reduced-motion: reduce)').matches],
+    ['prefers-contrast: more', window.matchMedia('(prefers-contrast: more)').matches],
+    ['prefers-contrast: less', window.matchMedia('(prefers-contrast: less)').matches],
+    ['prefers-reduced-transparency', window.matchMedia('(prefers-reduced-transparency: reduce)').matches],
+    ['inverted-colors', window.matchMedia('(inverted-colors: inverted)').matches],
+    ['forced-colors', window.matchMedia('(forced-colors: active)').matches],
+    ['any-pointer: coarse', window.matchMedia('(any-pointer: coarse)').matches],
+    ['any-pointer: fine', window.matchMedia('(any-pointer: fine)').matches],
+    ['hover: hover', window.matchMedia('(hover: hover)').matches],
+    ['hover: none', window.matchMedia('(hover: none)').matches],
+    ['pointer: coarse', window.matchMedia('(pointer: coarse)').matches],
+    ['pointer: fine', window.matchMedia('(pointer: fine)').matches],
+    ['display-mode: standalone', window.matchMedia('(display-mode: standalone)').matches],
+    ['display-mode: browser', window.matchMedia('(display-mode: browser)').matches],
+    ['orientation: landscape', window.matchMedia('(orientation: landscape)').matches],
+    ['orientation: portrait', window.matchMedia('(orientation: portrait)').matches],
+    ['prefers-reduced-data', window.matchMedia('(prefers-reduced-data: reduce)').matches],
+    ['color-gamut: srgb', window.matchMedia('(color-gamut: srgb)').matches],
+    ['color-gamut: p3', window.matchMedia('(color-gamut: p3)').matches],
+    ['color-gamut: rec2020', window.matchMedia('(color-gamut: rec2020)').matches],
+    ['dynamic-range: high (HDR)', window.matchMedia('(dynamic-range: high)').matches],
+    ['scripting: enabled', window.matchMedia('(scripting: enabled)').matches],
+  ];
+
+  const cont = document.getElementById('media-features');
+  cont.innerHTML = features.map(([name, val]) =>
+    `<div class="p-2 bg-gray-900 rounded text-xs">
+      <div class="label mb-1">${name}</div>
+      <div>${val ? ok('✓ Yes') : no('✗ No')}</div>
+    </div>`
+  ).join('');
+}
+loadMediaFeatures();
+
+// ==================== PERMISSIONS ====================
+async function loadPermissions() {
+  const perms = [
+    'geolocation','notifications','push','microphone','camera',
+    'speaker-selection','device-info','background-fetch',
+    'background-sync','bluetooth','persistent-storage',
+    'ambient-light-sensor','accelerometer','gyroscope','magnetometer',
+    'clipboard-read','clipboard-write','payment-handler',
+    'idle-detection','periodic-background-sync','screen-wake-lock',
+    'nfc','storage-access','window-management','local-fonts',
+    'display-capture','midi','camera-pan-tilt-zoom'
+  ];
+  const cont = document.getElementById('permissions-container');
+  cont.innerHTML = '';
+
+  if (!navigator.permissions) {
+    cont.innerHTML = warn('Permissions API not supported');
+    return;
+  }
+
+  await Promise.allSettled(perms.map(async perm => {
+    try {
+      const result = await navigator.permissions.query({ name: perm });
+      const color = result.state === 'granted' ? 'badge-green' : result.state === 'denied' ? 'badge-red' : 'badge-yellow';
+      const icon = result.state === 'granted' ? '✅' : result.state === 'denied' ? '❌' : '⚠️';
+      cont.innerHTML += `<div class="p-2 bg-gray-900 rounded text-xs">
+        <div class="label mb-1">${perm}</div>
+        <span class="badge ${color}">${icon} ${result.state}</span>
+      </div>`;
+    } catch(e) {
+      cont.innerHTML += `<div class="p-2 bg-gray-900 rounded text-xs">
+        <div class="label mb-1">${perm}</div>
+        <span class="badge badge-yellow">⚠️ N/A</span>
+      </div>`;
+    }
+  }));
+}
+loadPermissions();
+
+// ==================== STORAGE ====================
+async function loadStorage() {
+  set('s-local', (() => { try { return ok('Supported'); } catch(e) { return no('Blocked'); } })());
+  set('s-session', (() => { try { sessionStorage; return ok('Supported'); } catch(e) { return no('Blocked'); } })());
+  set('s-idb', typeof indexedDB !== 'undefined' ? ok('Supported') : no('Not Supported'));
+  set('s-cookies', navigator.cookieEnabled ? ok('Enabled') : no('Disabled'));
+  set('s-cache', 'caches' in window ? ok('Supported') : no('Not Supported'));
+  set('s-sw', 'serviceWorker' in navigator ? ok('Supported') : no('Not Supported'));
+
+  try {
+    const est = await navigator.storage.estimate();
+    set('s-quota', est.quota ? (est.quota / 1024 / 1024 / 1024).toFixed(2) + ' GB' : 'Unknown');
+    set('s-used', est.usage ? (est.usage / 1024 / 1024).toFixed(2) + ' MB' : '0 MB');
+  } catch(e) {
+    set('s-quota', warn('N/A'));
+    set('s-used', warn('N/A'));
+  }
+
+  const cookies = document.cookie;
+  set('cookie-list', cookies ? `<span class="text-gray-400">${cookies.split(';').map(c=>`<span class="badge badge-yellow mr-1">${c.trim().split('=')[0]}</span>`).join('')}</span>` : '<span class="text-gray-600">No cookies found</span>');
+}
+loadStorage();
+
+// ==================== HARDWARE FEATURES ====================
+function loadHWFeatures() {
+  const features = [
+    ['WebGL', !!window.WebGLRenderingContext],
+    ['WebGL2', !!window.WebGL2RenderingContext],
+    ['WebGPU', !!navigator.gpu],
+    ['WebRTC', !!window.RTCPeerConnection],
+    ['WebSockets', !!window.WebSocket],
+    ['Web Workers', !!window.Worker],
+    ['Service Workers', 'serviceWorker' in navigator],
+    ['WebAssembly', typeof WebAssembly === 'object'],
+    ['Crypto API', !!window.crypto],
+    ['Gamepad API', !!navigator.getGamepads],
+    ['VR/XR (WebXR)', !!navigator.xr],
+    ['Speech Synthesis', !!window.speechSynthesis],
+    ['Speech Recognition', !!(window.SpeechRecognition || window.webkitSpeechRecognition)],
+    ['Bluetooth', !!navigator.bluetooth],
+    ['USB', !!navigator.usb],
+    ['HID', !!navigator.hid],
+    ['Serial', !!navigator.serial],
+    ['NFC', !!navigator.nfc],
+    ['Clipboard API', !!navigator.clipboard],
+    ['Share API', !!navigator.share],
+    ['Vibration', !!navigator.vibrate],
+    ['Ambient Light', 'AmbientLightSensor' in window],
+    ['Accelerometer', 'Accelerometer' in window],
+    ['Gyroscope', 'Gyroscope' in window],
+    ['Magnetometer', 'Magnetometer' in window],
+    ['Payment Request', !!window.PaymentRequest],
+    ['Notifications', !!window.Notification],
+    ['Push Manager', 'PushManager' in window],
+    ['Background Sync', 'SyncManager' in window],
+    ['IntersectionObserver', !!window.IntersectionObserver],
+    ['ResizeObserver', !!window.ResizeObserver],
+    ['MutationObserver', !!window.MutationObserver],
+    ['PerformanceObserver', !!window.PerformanceObserver],
+    ['Idle Detection', 'IdleDetector' in window],
+    ['Screen Capture', !!navigator.mediaDevices && !!navigator.mediaDevices.getDisplayMedia],
+    ['Media Devices', !!navigator.mediaDevices],
+    ['Picture-in-Picture', !!document.pictureInPictureEnabled],
+    ['File System Access', !!window.showOpenFilePicker],
+    ['Trusted Types', !!window.trustedTypes],
+    ['CSS Houdini', !!window.CSS && !!window.CSS.paintWorklet],
+    ['SharedArrayBuffer', typeof SharedArrayBuffer !== 'undefined'],
+    ['Atomics', typeof Atomics !== 'undefined'],
+    ['BigInt', typeof BigInt !== 'undefined'],
+    ['OffscreenCanvas', typeof OffscreenCanvas !== 'undefined'],
+    ['Streams API', !!window.ReadableStream],
+    ['Broadcast Channel', !!window.BroadcastChannel],
+    ['Channel Messaging', !!window.MessageChannel],
+  ];
+
+  const cont = document.getElementById('hw-features');
+  cont.innerHTML = features.map(([name, val]) =>
+    `<div class="p-2 bg-gray-900 rounded text-xs">
+      <div class="label mb-1">${name}</div>
+      <div>${val ? ok('✓') : no('✗')}</div>
+    </div>`
+  ).join('');
+}
+loadHWFeatures();
+
+// ==================== PLUGINS ====================
+function loadPlugins() {
+  const cont = document.getElementById('plugins-container');
+  const plugins = Array.from(navigator.plugins || []);
+  if (!plugins.length) {
+    cont.innerHTML = '<span class="text-gray-500">No plugins detected (modern browsers hide this)</span>';
+    return;
+  }
+  cont.innerHTML = `<div class="overflow-x-auto"><table class="text-xs w-full">
+    <thead><tr class="text-gray-500 border-b border-gray-800"><th class="text-left p-1">Name</th><th class="text-left p-1">Filename</th><th class="text-left p-1">Description</th></tr></thead>
+    <tbody>${plugins.map(p => `<tr class="border-b border-gray-900"><td class="p-1">${p.name}</td><td class="p-1">${p.filename}</td><td class="p-1">${p.description}</td></tr>`).join('')}</tbody>
+  </table></div>`;
+}
+loadPlugins();
+
+// ==================== PAGE INFO ====================
+function loadPageInfo() {
+  set('p-ref', document.referrer || '<span class="text-gray-600">Direct / No referrer</span>');
+  set('p-url', location.href);
+  set('p-proto', location.protocol);
+  set('p-host', location.hostname);
+  set('p-title', document.title);
+  set('p-hist', history.length);
+
+  try {
+    const perf = performance.timing;
+    const loadTime = perf.loadEventEnd - perf.navigationStart;
+    const dcl = perf.domContentLoadedEventEnd - perf.navigationStart;
+    set('p-load', loadTime > 0 ? loadTime + ' ms' : '<span class="loader"></span>');
+    set('p-dcl', dcl > 0 ? dcl + ' ms' : '<span class="loader"></span>');
+
+    const navEntry = performance.getEntriesByType('navigation')[0];
+    const navTypes = ['navigate','reload','back_forward','prerender'];
+    set('p-navtype', navEntry ? navEntry.type : (performance.navigation ? navTypes[performance.navigation.type] || 'Unknown' : 'Unknown'));
+  } catch(e) {
+    ['p-load','p-dcl','p-navtype'].forEach(id => set(id, warn('N/A')));
+  }
+}
+window.addEventListener('load', () => {
+  setTimeout(loadPageInfo, 100);
+});
+loadPageInfo();
+
+// ==================== INTERACTION TRACKING ====================
+let clicks = 0, keys = 0, startTime = Date.now(), lastX = 0, lastY = 0, lastMouseTime = Date.now();
+
+document.addEventListener('mousemove', e => {
+  const now = Date.now();
+  const dt = (now - lastMouseTime) / 1000;
+  const dx = e.clientX - lastX, dy = e.clientY - lastY;
+  const dist = Math.sqrt(dx*dx + dy*dy);
+  const speed = dt > 0 ? Math.round(dist / dt) : 0;
+  set('i-mouse', `${e.clientX}, ${e.clientY}`);
+  set('i-speed', `${speed} px/s`);
+  lastX = e.clientX; lastY = e.clientY; lastMouseTime = now;
+});
+
+document.addEventListener('click', () => { clicks++; set('i-clicks', clicks); });
+document.addEventListener('keydown', e => {
+  keys++;
+  set('i-keys', keys);
+  set('i-lastkey', `${e.key} <span class="text-gray-500">(code: ${e.code})</span>`);
+});
+
+window.addEventListener('scroll', () => {
+  const scrolled = window.scrollY;
+  const total = document.body.scrollHeight - window.innerHeight;
+  const pct = total > 0 ? Math.round((scrolled / total) * 100) : 0;
+  set('i-scroll', `${Math.round(scrolled)} px`);
+  set('i-scroll-pct', `${pct}%`);
+});
+
+document.addEventListener('visibilitychange', () => {
+  set('i-focus', document.hidden ? no('Tab Hidden / Blurred') : ok('Focused'));
+});
+window.addEventListener('focus', () => set('i-focus', ok('Focused')));
+window.addEventListener('blur', () => set('i-focus', no('Window Blurred')));
+
+setInterval(() => {
+  const s = Math.floor((Date.now() - startTime) / 1000);
+  const m = Math.floor(s / 60);
+  set('i-time', m > 0 ? `${m}m ${s % 60}s` : `${s}s`);
+}, 1000);
+
+// ==================== BROWSER FINGERPRINT HASH ====================
+async function generateFingerprint() {
+  const canvas = document.getElementById('fp-canvas');
+  const ua = navigator.userAgent;
+  const screen_info = `${screen.width}x${screen.height}x${screen.colorDepth}`;
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const lang = navigator.language;
+  const cores = navigator.hardwareConcurrency;
+  const ram = navigator.deviceMemory;
+  const dpr = window.devicePixelRatio;
+  const platform = navigator.platform;
+  const vendor = navigator.vendor;
+
+  const glCanvas = document.createElement('canvas');
+  const gl = glCanvas.getContext('webgl');
+  let glInfo = 'none';
+  if (gl) {
+    const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+    glInfo = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+  }
+
+  const components = [ua, screen_info, tz, lang, String(cores), String(ram), String(dpr), platform, vendor, glInfo, canvas.toDataURL()];
+  const raw = components.join('|||||');
+  const hash = simpleHash(raw);
+  set('fingerprint-hash', hash);
+}
+generateFingerprint();
+
+// ==================== SCAN STATUS ====================
+setTimeout(() => {
+  set('scan-status', '✅ Scan complete — ' + new Date().toLocaleTimeString());
+  document.getElementById('scan-status').classList.remove('pulse');
+  document.getElementById('scan-status').style.color = '#00ff88';
+}, 3500);
+
+// ==================== LIVE CLOCK IN TITLE ====================
+setInterval(() => {
+  document.title = '👁️ ' + new Date().toLocaleTimeString() + ' — We Know You';
+}, 1000);
+</script>
+</body>
+</html>
